@@ -14,7 +14,11 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 Set-Location $root
 $fail = 0
 $pure = @('test_wheel', 'smoke', 'test_golden', 'test_chan', 'test_ctx', 'test_sync', 'test_traces', 'example_readme', 'test_import')
-$hasWsl = (-not $NoLinux) -and (Get-Command wsl -ErrorAction SilentlyContinue)
+$hasWsl = $false
+if (-not $NoLinux) {
+    try { $null = & wsl.exe -- true 2>$null; $hasWsl = ($LASTEXITCODE -eq 0) } catch { $hasWsl = $false }
+    if (-not $hasWsl) { Write-Host 'SKIP Linux tests: no WSL distribution is available' }
+}
 function ToWsl([string]$p) { $drive = $p.Substring(0, 1).ToLower(); '/mnt/' + $drive + $p.Substring(2).Replace('\', '/') }
 foreach ($t in $pure) {
     if (-not (Test-Path "tests/$t.tg")) { continue }
@@ -40,3 +44,4 @@ if ((Test-Path "tests/test_driver.tg") -and (Test-Path $NetPath)) {
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 if ($fail -gt 0) { Write-Host "FAILED: $fail"; exit 1 }
 Write-Host 'ALL PASSED'
+exit 0
